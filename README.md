@@ -72,16 +72,16 @@ The Route page offers five:
 
 | Route | What it is |
 |---|---|
-| Route 21 (robot code) | The route the robot program is built from. 88 points in 54.9 s |
-| Route 22 (straight lines on the tile grid) | The same run driven in straight lines, turning only over tile intersections. A trial. 88 points in 57.5 s |
+| Route 22 (robot code) | The route the robot program is built from. Straight lines on the tile grid, stopping to turn only over tile intersections. 88 points in 57.0 s |
+| Route 21 (curves, quicker) | The same drops, driven in curves. 88 points in 54.9 s |
 | Route 20 | An older route. Its back corner hits the Cups against the red wall |
 | Route 17 | An older, slower route |
 | Route 19 (wall checks on) | Route 17 with its distance-sensor checks switched on at each Loader visit |
 
-Route 21 is the file `robot-copy/static/skills_route.txt`; the others are in `model-3d/routes/`. A route is a
-text file with one step per line, and the top of the route 21 file explains every kind of step.
+Route 22 is the file `robot-copy/static/skills_route.txt`; the others are in `model-3d/routes/`. A route is a
+text file with one step per line, and the top of the route 22 file explains every kind of step.
 
-The points and times come from the model. No route has been run on the real robot.
+The points and times come from the model, not from the real robot.
 
 ## Building and editing routes
 
@@ -131,4 +131,4 @@ Match. Only the layout changes: the clock and the score are still the Skills one
 | `model-3d/serve.ps1` | The small server |
 | `model-3d/routes/` | The other routes |
 | `model-3d/routes/mine/` | Routes saved from the route editor (made when you first save one) |
-| `robot-copy/static/skills_route.txt` | Route 21, a copy of the file in the robot program |
+| `robot-copy/static/skills_route.txt` | Route 22, a copy of the file in the robot program |

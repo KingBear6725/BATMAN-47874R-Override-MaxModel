@@ -1,5 +1,5 @@
 # Route 19. A route for the simulator only: it is not the robot code.
-# The steps are explained at the top of robot-copy/static/skills_route.txt (route 21, the robot code).
+# The steps are explained at the top of robot-copy/static/skills_route.txt (route 22, the robot code).
 #
 # It is route 17 with the wall checks switched on: at each Loader visit the `wall front` and `wall left`
 # steps correct the odometry from the distance sensors. In the other routes those steps end in `log` and

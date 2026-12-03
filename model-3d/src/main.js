@@ -19,6 +19,8 @@ import { initSettings } from './settings.js';
 import { attachTests } from './skills-tests.js';
 
 const VERSIONS = [
+  { v: 'v0.70', date: '3 Dec 2026', notes: 'Route 22 is 1.4 s quicker: 88 points in 57.0 s, and still 88 when every load comes 0.6 s late (it was 50). The turn that goes the long way round is one turn now (turn 90 left 80) and not two; the flippers make their full turn in one move (toggle 4); the robot starts turning toward the Loader a little sooner; two stops end 2 in early. The last stop is 3 in deeper into the Midfield. A turn step can now say which way round and how fast, and a toggle step how many quarter turns.' },
+  { v: 'v0.69', date: '3 Dec 2026', notes: 'Route 22 is now the robot code: the Skills routine in VS Code is built from it (229 steps). Route 21 stays in the Route menu as the quicker route with curves. Three changes to route 22. One turn now goes the long way round, so the robot is not left wound up a full circle, which cost 48 points when the inertial sensor read 1 % off. The Toggle flippers turn the other way, and the robot backs onto a Goal with a new step, onto, that reverses until the Goal stops it and so cannot stop short. 88 points in 58.4 s.' },
   { v: 'v0.68', date: '3 Dec 2026', notes: 'Trial route 22 finishes inside the clock again: 88 points in 57.5 s. Coming out of the Loader the robot no longer stops to turn on the spot; it backs out straight and rolls on to the next point, turning as it goes. It does not touch the Loader. With every load 0.3 s late it still scores 88; with every load 0.6 s late it runs out of time (80).' },
   { v: 'v0.67', date: '3 Dec 2026', notes: 'Every turn in a route now ends within 1 degree of its heading, not 2. After the turn the robot brakes, and if the inertial sensor still reads more than 1 degree off it turns slowly toward the heading until it reads inside. The robot code does the same. Route 21: 88 points in 54.9 s (1.5 s more), all 10 error tests keep 88, every turn within 0.96 degrees. Routes 20, 17 and 19 still score 88. Trial route 22 had 1.2 s spare and now runs out of time: 80 points.' },
   { v: 'v0.66', date: '3 Dec 2026', notes: 'A side menu down the left edge opens the pages: Route, Controls, View, Score, Keys, Measurements, Settings, with Reset field at the bottom. Its top button, or the M key, folds it down to its pictures. Each page has an x to close it. The top bar now holds only the score, the clock and the run buttons, with a line along its edge that fills as the 60 seconds go by. The picture is centred on the part of the window the menu leaves free.' },
@@ -635,12 +637,14 @@ function seatToggle(tg, snap) {
 // whenever the intake runs, and a paddle sweeping past a Toggle turns it.
 //   - How fast: 6 rad/s, about one turn a second - a 200 rpm intake motor through the 3.5 : 1 the robot code
 //     gives (intake.cpp:3). The motor's cartridge is not in any file (A57).
-//   - `toggle` in a route file is intake.toggle(): the motor turns 315 degrees, so the bars turn a quarter.
+//   - `toggle` in a route file is intake.toggle(-1): the motor turns 315 degrees, so the bars turn a quarter.
 //   - A paddle pushes a Toggle while its bar is within 45 degrees of level, and that pass turns the Toggle one
 //     face. Two quarter-turns from upright are one face and four are two - what the team's `toggle` routine
 //     does with its four calls, and what each `toggle` step did here before (half a face).
-//   - Which way: running the intake outward, as intake.toggle() does, turns a Toggle the way a ram did (top
-//     away from the field: blue, then red, from the start). Running it inward turns it back. Assumed (A57).
+//   - Which way: running the intake INWARD turns a Toggle top away from the field (blue, then red, from the
+//     start); running it outward turns it back. A `toggle` step runs them inward, the opposite way to a plain
+//     intake.toggle() (robot::skills_toggle_direction in robot-copy include/robot/intake.hpp). What the
+//     Toggle then does is assumed.
 //   - In reach: the shaft within a paddle's length of the Toggle's edge. The robot does not have to touch it.
 const FLIP = { reach: ROBOT.extras.flipperPaddleReach.value + 1.25, rate: 6.0, quarter: 0.3, window: Math.PI / 4 };
 const SPINNERS = [-1, 1].map((s) => new THREE.Vector3(ROBOT.extras.flipperAxisX.value, 0, s * (ROBOT.intake.armHalfSpacing.value + 0.64)));
@@ -650,11 +654,11 @@ const flipperReach = () => { for (const p of SPINNERS) { const h = nearToggle(p,
 const pushing = (a) => { const n = Math.floor(a / Math.PI); return n * (Math.PI / 2) + Math.min(Math.max(a - n * Math.PI - FLIP.window, 0), Math.PI / 2); };
 function stepFlippers(dt) {
   let d = -robot.state.intake * FLIP.rate * dt;
-  if (flip.job > 0) { const j = Math.min(flip.job, Math.PI / 2 / FLIP.quarter * dt); flip.job -= j; d += j; }
+  if (flip.job > 0) { const j = Math.min(flip.job, Math.PI / 2 / FLIP.quarter * dt); flip.job -= j; d -= j; }   // a toggle job runs the inward way
   const from = flip.angle; flip.angle += d;
   if (d) robot.setFlipper(flip.angle);
   const id = d ? flipperReach() : null, tg = id ? field.toggles[id] : null;
-  const turned = tg && !tg.userData.turning ? pushing(flip.angle) - pushing(from) : 0;
+  const turned = tg && !tg.userData.turning ? pushing(from) - pushing(flip.angle) : 0;   // + when the flippers turn the inward way
   if (turned) {
     tg.userData.rotor.rotation.x += (tg.userData.inwardIsPlusZ ? -1 : 1) * turned * THIRD / (Math.PI / 2);
     flip.driving = tg; seatToggle(tg, false);
@@ -942,7 +946,7 @@ const route = { steps: [], errors: [] };
 const auto = { active: false, i: -1, st: null, v: 0, w: 0, intake: 0, rollers: 0, hold: 0, log: [], drops: [], result: null };   // the route executor's state
 // Which route the Route menu shows and Auto Skills plays: one of ROUTES (route.js), remembered between visits.
 // When the robot code moves to another route (ROUTES[0] changes), the page opens on the new one once, whatever
-// was remembered: a remembered "20" meant "the robot code" until route 21 took its place on 2026-12-02.
+// was remembered, because what was remembered may have been picked as "the robot code".
 const keptPick = (() => {
   try {
     if (localStorage.getItem('route:code') !== ROUTES[0].id) { localStorage.setItem('route:code', ROUTES[0].id); localStorage.removeItem('route:pick'); }
@@ -1100,7 +1104,16 @@ function beginStep(step) {
     case 'drive': { const B = bel(); st.h = B.heading; st.tx = B.x + n[0] * Math.cos(B.heading); st.ty = B.y + n[0] * Math.sin(B.heading);
       // for MS: the move's own time limit (a move meant to end against something), instead of LemLib's 10 s
       const f = a.indexOf('for'); st.limit = f >= 0 ? Number(a[f + 1]) / 1000 : LEM.timeout; st.max = a[1] && a[1] !== 'for' ? n[1] : 127; break; }
-    case 'turn': st.h = wrapPi(n[0] * Math.PI / 180 + Math.PI); st.limit = a[1] === 'for' ? n[2] / 1000 : LEM.timeout; break;
+    // onto MAX_IN [SPEED] [for MS]: reverse straight at a set motor command until something stops the robot - a
+    // Goal in the aligner - as back_until_stopped does in robot-copy drivetrain.cpp. Stopped = less than 0.04 in
+    // of travel in 80 ms, looked for from 150 ms on.
+    case 'onto': { const B = bel(); st.h = B.heading; st.x0 = B.x; st.y0 = B.y; st.far = n[0]; st.hist = [];
+      const f = a.indexOf('for'); st.limit = f >= 0 ? Number(a[f + 1]) / 1000 : 1.5; st.max = a[1] && a[1] !== 'for' ? n[1] : 45; break; }
+    // turn HEADING [left|right] [SPEED] [for MS]: left / right force the way round (LemLib's `direction`), else
+    // the short way; SPEED is the most motor command the turn may use (127 unless given)
+    case 'turn': { st.dir = a[1] === 'left' ? 1 : a[1] === 'right' ? -1 : 0; const f = a.indexOf('for'), s = a[st.dir ? 2 : 1];
+      st.max = s !== undefined && s !== 'for' ? Number(s) : 127;
+      st.h = wrapPi(n[0] * Math.PI / 180 + Math.PI); st.limit = f >= 0 ? Number(a[f + 1]) / 1000 : LEM.timeout; break; }
     // setpose X Y [HEADING]: the program is told where it is - used once the robot has backed onto a Goal and
     // the aligner has put it in a known place. Only what the robot believes changes; the robot does not move.
     // seat GX GY [BEHIND]: the robot has backed onto the Goal at GX GY and the aligner holds that Goal's axis
@@ -1161,7 +1174,8 @@ function beginStep(step) {
     // intake.toggle(): the reference `toggle` routine calls it in start / stop pairs (main.cpp:369-374 comments),
     // two pairs in all, and two faces is what brings a Quadrant's own colour inside from the starting position.
     // So each call is taken as half a face. How far the real Toggle turns per call is not in any file (A42).
-    case 'toggle': { st.until = 0.35; flip.job += Math.PI / 2; if (!flipperReach()) st.note = 'no Toggle in reach of the flippers'; break; }
+    // toggle [QUARTERS]: that many quarter-turns of the flippers in one move (1 unless given)
+    case 'toggle': { const q = a.length ? n[0] : 1; st.until = FLIP.quarter * q + 0.05; flip.job += q * Math.PI / 2; if (!flipperReach()) st.note = 'no Toggle in reach of the flippers'; break; }
     case 'rollers':
       if (a[0] === 'hold') { auto.hold = n[1]; st.done = true; }
       else if (a[0] === 'release') { auto.hold = 0; auto.rollers = 0; st.done = true; }
@@ -1207,13 +1221,25 @@ function runStep(step, st, dt) {
       motors(THREE.MathUtils.clamp(pd(st, 'pe', rem, LEM.linP, LEM.linD, dt), -st.max, st.max), clamp127(pd(st, 'ae', wrapPi(st.h - pose.heading) * deg, LEM.angP, LEM.angD, dt)));
       return false;
     }
+    case 'onto': {
+      const gone = Math.hypot(pose.x - st.x0, pose.y - st.y0);
+      st.hist.push([st.t, gone]); while (st.hist.length > 1 && st.t - st.hist[1][0] >= 0.08) st.hist.shift();
+      const stopped = st.t >= 0.15 && st.t - st.hist[0][0] >= 0.08 && Math.abs(gone - st.hist[0][1]) < 0.04;   // a bounce back off the Goal is not standing still
+      if (stopped || gone >= st.far || st.t > st.limit) { if (!stopped) st.note = 'nothing stopped the robot in ' + gone.toFixed(1) + ' in'; motors(0, 0); return true; }
+      motors(-st.max, THREE.MathUtils.clamp(2 * wrapPi(st.h - pose.heading) * deg, -15, 15));
+      return false;
+    }
     case 'turn': {
-      const err = wrapPi(st.h - pose.heading) * deg;
+      // A forced way round holds, as in LemLib, until the short-way error changes sign: then it is the short way
+      let raw = wrapPi(st.h - pose.heading);
+      if (st.dir && !st.near) { if (st.praw !== undefined && Math.sign(raw) !== Math.sign(st.praw)) st.near = true; st.praw = raw; }
+      if (st.dir && !st.near) { if (st.dir > 0 && raw < 0) raw += 2 * Math.PI; else if (st.dir < 0 && raw > 0) raw -= 2 * Math.PI; }
+      const err = raw * deg;
       const rate = st.ph === undefined ? 0 : wrapPi(pose.heading - st.ph) * deg / dt; st.ph = pose.heading;   // degrees a second
       const end = () => { motors(0, 0); auto.turns.push(Math.abs(err)); return true; };
       if (st.t > st.limit) { st.note = (st.t > LEM.timeout ? 'timed out ' : 'gave up ') + err.toFixed(0) + ' degrees short'; return end(); }
       if (!st.fin) {                                                      // LemLib's turn
-        if (!(Math.abs(err) < LEM.turnExitDeg || settled(st, err, dt))) { motors(0, clamp127(pd(st, 'ae', err, LEM.angP, LEM.angD, dt))); return false; }
+        if (!(Math.abs(err) < LEM.turnExitDeg || settled(st, err, dt))) { motors(0, THREE.MathUtils.clamp(pd(st, 'ae', err, LEM.angP, LEM.angD, dt), -st.max, st.max)); return false; }
         st.fin = { t: 0, nudge: 0 }; motors(0, 0); return false;
       }
       const f = st.fin, inside = Math.abs(err) <= LEM.turnExitDeg, rest = Math.abs(rate) <= LEM.restRate;   // finishing on the sensor
@@ -1249,9 +1275,9 @@ function showRouteStep() {
   editor?.showStep();
 }
 function stepRoute(dt) {
+  odoStep();                                                         // all the time, also while driving by hand
   if (!auto.active || !physics) return;
   if (run.over) { stopRoute(); return; }
-  odoStep();
   for (let guard = 0; auto.active && guard < 30; guard++) {          // steps that take no time chain within one tick
     if (!auto.st) {
       auto.i++;

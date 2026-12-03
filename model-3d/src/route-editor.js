@@ -47,9 +47,14 @@ const KINDS = {
     fields: [num('in', 'Distance (in)'), opt('speed', 'Top speed (1 to 127)'), opt('for', 'Give up after (ms)')],
     parse: (a) => { const v = { in: a[0] ?? '', speed: '', for: '' }; for (let i = 1; i < a.length; i++) { if (a[i] === 'for') v.for = a[++i] ?? ''; else v.speed = a[i]; } return v; },
     build: (v) => [v.in, ...(has(v.speed) ? [v.speed] : []), ...(has(v.for) ? ['for', v.for] : [])], make: () => ['12'] },
+  onto: { name: 'Back on until stopped', what: 'Reverses straight until something stops the robot: a Goal in the aligner. It gives up after the distance or the time, whichever comes first.',
+    fields: [num('in', 'Furthest to go (in)'), opt('speed', 'Speed (1 to 127)'), opt('for', 'Give up after (ms)')],
+    parse: (a) => { const v = { in: a[0] ?? '', speed: '', for: '' }; for (let i = 1; i < a.length; i++) { if (a[i] === 'for') v.for = a[++i] ?? ''; else v.speed = a[i]; } return v; },
+    build: (v) => [v.in, ...(has(v.speed) ? [v.speed] : []), ...(has(v.for) ? ['for', v.for] : [])], make: () => ['8', '45', 'for', '900'] },
   turn: { name: 'Turn on the spot', what: 'Turns to face a heading. 0 faces the red Alliance Station wall, 90 is a quarter turn to the left of that.',
-    fields: [num('h', 'Heading (degrees)'), opt('for', 'Give up after (ms)')],
-    parse: (a) => ({ h: a[0] ?? '', for: a[1] === 'for' ? a[2] ?? '' : '' }), build: (v) => [v.h, ...(has(v.for) ? ['for', v.for] : [])], make: (p) => [fmt(wrapDeg(p.h + 90))] },
+    fields: [num('h', 'Heading (degrees)'), pick('way', 'Which way round', [['', 'The short way'], ['left', 'Left (counter-clockwise)'], ['right', 'Right (clockwise)']]), opt('speed', 'Speed (1 to 127)'), opt('for', 'Give up after (ms)')],
+    parse: (a) => { const v = { h: a[0] ?? '', way: '', speed: '', for: '' }; for (let i = 1; i < a.length; i++) { if (a[i] === 'left' || a[i] === 'right') v.way = a[i]; else if (a[i] === 'for') v.for = a[++i] ?? ''; else v.speed = a[i]; } return v; },
+    build: (v) => [v.h, ...(has(v.way) ? [v.way] : []), ...(has(v.speed) ? [v.speed] : []), ...(has(v.for) ? ['for', v.for] : [])], make: (p) => [fmt(wrapDeg(p.h + 90))] },
   wait: { name: 'Wait', what: 'Stands still for a time.', fields: [num('ms', 'Time (ms)')], ...one('ms'), make: () => ['200'] },
   lift: { name: 'Lift', what: 'Moves the lift to a motor position (0 is down, 2147 is the top). With "do not wait" the route goes straight on while it moves.',
     fields: [pick('mode', 'What', [['position', 'Go to a position'], ['wait', 'Wait for the lift to arrive']]), num('pos', 'Position (0 to 2147)', { show: (v) => v.mode === 'position' }), tick('nowait', 'Do not wait for it', { show: (v) => v.mode === 'position' })],
@@ -65,7 +70,8 @@ const KINDS = {
     build: (v) => (v.mode === 'hold' ? ['hold', has(v.speed) ? v.speed : '30'] : v.mode === 'out_for' ? ['out_for', has(v.speed) ? v.speed : '127', has(v.ms) ? v.ms : '300'] : [v.mode]), make: () => ['in'] },
   intake: { name: 'Intake', what: 'The front intake motor. It also turns the flippers.',
     fields: [pick('mode', 'What', [['in', 'In'], ['out', 'Out'], ['stop', 'Stop']])], parse: (a) => ({ mode: a[0] ?? 'in' }), build: (v) => [v.mode], make: () => ['in'] },
-  toggle: { name: 'Turn the Toggle', what: 'Spins the flippers a quarter turn: one face of a Toggle that is in reach.', fields: [], ...none, make: () => [] },
+  toggle: { name: 'Turn the Toggle', what: 'Spins the flippers in one move. Four quarter turns are one full turn of the flippers.',
+    fields: [opt('q', 'Quarter turns (1 to 8, 1 if empty)')], parse: (a) => ({ q: a[0] ?? '' }), build: (v) => (has(v.q) ? [v.q] : []), make: () => ['4'] },
   wait_load: { name: 'Wait for a load', what: 'Stands at the Loader until the load is inside the intake, no shorter and no longer than these times.',
     fields: [num('max', 'Longest wait (ms)'), opt('min', 'Shortest wait (ms)')], parse: (a) => ({ max: a[0] ?? '', min: a[1] ?? '' }), build: (v) => [v.max, ...(has(v.min) ? [v.min] : [])], make: () => ['3600', '2000'] },
   load: { name: 'What the drive team loads', what: 'Not a robot action: what the person at the Loader puts in from here on.',
@@ -135,7 +141,7 @@ const MOVES = {
       const t = nearest(FIELD_TOGGLES, p), u = { x: Math.cos(rad(t.h)), y: Math.sin(rad(t.h)) };
       const along = p.x * u.x + p.y * u.y, side = Math.abs(p.x * u.y - p.y * u.x), gap = HALF - TOGGLE_STANDOFF - along;
       if (side > 3) return { error: `the robot is ${fmt(side)} in to one side of that Toggle's line. Put a point in line with the Toggle first (on the tile line through the middle of the field)` };
-      const spin = ['toggle', 'toggle', 'toggle', 'toggle'];
+      const spin = ['toggle 4'];
       if (gap <= 3) return { title: 'Toggle: three short presses square the robot, then the flippers turn one full turn', steps: ['drive 6 70 for 350', 'drive 6 70 for 350', 'drive 6 70 for 350', 'wait 100', `square ${fmt(t.h)}`, ...spin] };
       const go = gap + 2, ms = Math.round((350 + go * 37) / 50) * 50;
       return { title: 'Toggle: face it, drive in until pressed against it, flippers one full turn', steps: [`turn ${fmt(t.h)} for 2000`, `drive ${fmt(go)} 70 for ${ms}`, ...spin] };
