@@ -1,6 +1,6 @@
-# 47874R BATMAN simulator
+# Main Skills Sim
 
-A 3D model of the team's robot on the VEX V5 Override field, at full size, with physics. Drive the robot
+The 47874R BATMAN simulator: a 3D model of the team's robot on the VEX V5 Override field, at full size, with physics. Drive the robot
 yourself, press **Auto Skills** to watch it play a Skills route against the 60 second clock, or build a route
 of your own.
 
