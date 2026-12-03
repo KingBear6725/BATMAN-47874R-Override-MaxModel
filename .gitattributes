@@ -1,0 +1,3 @@
+# Windows batch files are stored exactly as they are on disk, with Windows (CRLF) line endings.
+# GitHub's "Download ZIP" hands out the stored bytes unchanged, so this is what keeps them CRLF there.
+*.cmd -text
