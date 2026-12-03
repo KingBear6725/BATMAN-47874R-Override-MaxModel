@@ -19,6 +19,7 @@ import { initSettings } from './settings.js';
 import { attachTests } from './skills-tests.js';
 
 const VERSIONS = [
+  { v: 'v0.67', date: '3 Dec 2026', notes: 'Every turn in a route now ends within 1 degree of its heading, not 2. After the turn the robot brakes, and if the inertial sensor still reads more than 1 degree off it turns slowly toward the heading until it reads inside. The robot code does the same. Route 21: 88 points in 54.9 s (1.5 s more), all 10 error tests keep 88, every turn within 0.96 degrees. Routes 20, 17 and 19 still score 88. Trial route 22 had 1.2 s spare and now runs out of time: 80 points.' },
   { v: 'v0.66', date: '3 Dec 2026', notes: 'A side menu down the left edge opens the pages: Route, Controls, View, Score, Keys, Measurements, Settings, with Reset field at the bottom. Its top button, or the M key, folds it down to its pictures. Each page has an x to close it. The top bar now holds only the score, the clock and the run buttons, with a line along its edge that fills as the 60 seconds go by. The picture is centred on the part of the window the menu leaves free.' },
   { v: 'v0.65', date: '3 Dec 2026', notes: 'Building routes is easier. The Route menu has a "+ New route" button: it opens the editor with a route of your own, ready for your first click on the field. Ready-made moves add a whole action in one press: turn the Toggle, back onto a Goal and let go (it counts the Pins and sets the lift height), pick up a stack, load at the Loader. Dots jump onto the tile intersections, shown as white crosses, and onto the tile lines. The step list has headings for each part of a route.' },
   { v: 'v0.64', date: '3 Dec 2026', notes: 'New trial route 22, in the Route menu: route 21 driven in straight lines. The robot turns only over tile intersections and drives straight from one to the next, along the tile lines or diagonally, and it stays out of the lane beside the first Goal. 88 points in 58.8 s, so only 1.2 s are spare; with every load 0.3 s late it scores 80. Route 21 is still the robot code.' },
@@ -989,9 +990,12 @@ readRoute();
 // ---------- route executor ----------
 // Drives the steps of the shared route file the way the robot program does: each step forwards to the same
 // action. Moves use LemLib's lateral and angular gains from the reference main.cpp:295-298 (kP 10 / kD 3 and
-// kP 3 / kD 20, per 10 ms loop) and the exits the reference wrappers ask for (0.3 in, 2 degrees, 0.5 in, 10 s).
-// Not reproduced: LemLib's own exit timers and its curved approach to a point.
-const LEM = { linP: 10, linD: 3, angP: 3, angD: 20, loop: 0.010, driveExit: 0.3, turnExitDeg: 2, pointExit: 0.5, timeout: 10 };
+// kP 3 / kD 20, per 10 ms loop) and the exits the robot code asks for (0.3 in, 1 degree, 0.5 in, 10 s).
+// Not reproduced: LemLib's curved approach to a point.
+// A turn then finishes on the inertial sensor, as lemlib_turn_to_heading does in robot-copy drivetrain.cpp:
+// brakes on until the robot turns slower than restRate (degrees a second); if it rests outside turnExitDeg it
+// turns toward the target at motor command `nudge` until it is inside half of it; `finish` seconds at most.
+const LEM = { linP: 10, linD: 3, angP: 3, angD: 20, loop: 0.010, driveExit: 0.3, turnExitDeg: 1, restRate: 20, nudge: 20, finish: 0.3, pointExit: 0.5, timeout: 10 };
 const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp127 = (v) => THREE.MathUtils.clamp(v, -127, 127);
 function motors(lin, ang) {          // motor units, -127..127; ang > 0 turns counter-clockwise
@@ -1204,8 +1208,19 @@ function runStep(step, st, dt) {
     }
     case 'turn': {
       const err = wrapPi(st.h - pose.heading) * deg;
-      if (Math.abs(err) < LEM.turnExitDeg || settled(st, err, dt) || st.t > st.limit) { if (st.t > LEM.timeout) st.note = 'timed out ' + err.toFixed(0) + ' degrees short'; else if (st.t > st.limit) st.note = 'gave up ' + err.toFixed(0) + ' degrees short'; motors(0, 0); return true; }
-      motors(0, clamp127(pd(st, 'ae', err, LEM.angP, LEM.angD, dt)));
+      const rate = st.ph === undefined ? 0 : wrapPi(pose.heading - st.ph) * deg / dt; st.ph = pose.heading;   // degrees a second
+      const end = () => { motors(0, 0); auto.turns.push(Math.abs(err)); return true; };
+      if (st.t > st.limit) { st.note = (st.t > LEM.timeout ? 'timed out ' : 'gave up ') + err.toFixed(0) + ' degrees short'; return end(); }
+      if (!st.fin) {                                                      // LemLib's turn
+        if (!(Math.abs(err) < LEM.turnExitDeg || settled(st, err, dt))) { motors(0, clamp127(pd(st, 'ae', err, LEM.angP, LEM.angD, dt))); return false; }
+        st.fin = { t: 0, nudge: 0 }; motors(0, 0); return false;
+      }
+      const f = st.fin, inside = Math.abs(err) <= LEM.turnExitDeg, rest = Math.abs(rate) <= LEM.restRate;   // finishing on the sensor
+      f.t += dt;
+      if (f.nudge && (Math.abs(err) <= LEM.turnExitDeg / 2 || err * f.nudge <= 0)) f.nudge = 0;
+      if (!f.nudge && rest) { if (inside) return end(); f.nudge = Math.sign(err); }
+      if (f.t >= LEM.finish) { if (!inside) st.note = 'turn ended ' + Math.abs(err).toFixed(1) + ' degrees off'; return end(); }
+      motors(0, f.nudge * LEM.nudge);
       return false;
     }
     case 'goto': {
@@ -1256,7 +1271,7 @@ function startRoute() {
   if (fieldMode !== 'skills') { fieldMode = 'skills'; showFieldMode(); say('A Skills route plays on the Skills field, so the field was switched back to it.', 6); }
   resetAll();
   document.querySelector('[data-load="both"]')?.click();
-  Object.assign(auto, { active: true, i: -1, st: null, v: 0, w: 0, intake: 0, rollers: 0, hold: 0, log: [], drops: [], resets: [], squares: [], walls: [], loadWaits: [], gates: [], result: null, liftGoal: null, clawGoal: null });
+  Object.assign(auto, { active: true, i: -1, st: null, v: 0, w: 0, intake: 0, rollers: 0, hold: 0, log: [], drops: [], turns: [], resets: [], squares: [], walls: [], loadWaits: [], gates: [], result: null, liftGoal: null, clawGoal: null });
   run.active = true; showRun(); showRouteButtons();
   return true;
 }

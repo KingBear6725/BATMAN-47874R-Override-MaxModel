@@ -89,6 +89,7 @@ export function attachTests(sim) {
       first: goal('red-A'), second: goal('red-B'), toggles: sc.toggles['red-left'].colour + '/' + sc.toggles['red-bottom'].colour,
       midfield: !!sc.lines.find((l) => /Midfield/.test(l.label))?.count,
       notes: sim.auto.log.slice(0, 5), noteCount: sim.auto.log.length, worstDrop: finite.length ? +Math.max(...finite).toFixed(2) : null,
+      worstTurn: sim.auto.turns.length ? +Math.max(...sim.auto.turns).toFixed(2) : null,   // degrees off as each turn ended
       scored: cur.when.join(' '), slow, pops: sim.physics.pops - cur.pops,
     });
   }
@@ -159,6 +160,6 @@ export function attachTests(sim) {
       slice();
       return 'collision check started';
     },
-    table: () => results.map((r) => `${r.k} ${r.name} | ${r.points} | ${r.ranOut ? 'out of time' : r.seconds + ' s'} | A ${r.first} | B ${r.second} | ${r.toggles} | mid ${r.midfield ? 'y' : 'n'} | notes ${r.noteCount} | worst ${r.worstDrop} | pops ${r.pops}` + (r.slow.length ? ' | slow: ' + r.slow.join('; ') : '')),
+    table: () => results.map((r) => `${r.k} ${r.name} | ${r.points} | ${r.ranOut ? 'out of time' : r.seconds + ' s'} | A ${r.first} | B ${r.second} | ${r.toggles} | mid ${r.midfield ? 'y' : 'n'} | notes ${r.noteCount} | worst ${r.worstDrop} | turn ${r.worstTurn} | pops ${r.pops}` + (r.slow.length ? ' | slow: ' + r.slow.join('; ') : '')),
   };
 }

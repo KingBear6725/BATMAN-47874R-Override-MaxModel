@@ -3,7 +3,7 @@
 #
 # It is route 17 with the wall checks switched on: at each Loader visit the `wall front` and `wall left`
 # steps correct the odometry from the distance sensors. In the other routes those steps end in `log` and
-# change nothing. It has not been tested since the pushes onto the Goals were changed.
+# change nothing. One run with no errors scores 88 points in 58.9 s; the error tests have not been run on it.
 
 # --- start: Red 1, square to the red Alliance Station's wall, nose toward the Toggle, Preload in the claw.
 #     The flippers are parked upright and nothing touches the Toggle - nothing may touch it at the start -

@@ -35,9 +35,10 @@
 # a Goal to the Loader (five times), and at B on the way to the last Toggle. Everywhere else it stops, turns on
 # the spot and drives straight.
 #
-# IN THE SIMULATOR, no errors: 88 points in 58.8 s (route 21: 53.4 s), every drop within 0.08 in, six runs of
-# six. THE CLOCK IS TIGHT: 1.2 s are left. With every load 0.3 s late the last
-# Toggle is turned at 59.2 s and the robot does not reach the Midfield: 80 points. A simulator move stops about
+# IN THE SIMULATOR, no errors: 80 points. THE RUN IS TOO LONG FOR THE CLOCK: the 60 seconds end before the
+# robot reaches the Midfield (route 21: 88 points in 54.9 s). With turns ending within 2 degrees it took
+# 58.8 s; they now end within 1 degree, which adds about 0.1 s to each of its 23 turns. Every drop is within
+# 0.08 in. A simulator move stops about
 # an inch short of its point, so the robot turns within about an inch of each intersection, not exactly on it.
 # Not run on the real robot.
 

@@ -1,7 +1,7 @@
 # Route 20. A route for the simulator only: it is not the robot code.
 # The steps are explained at the top of robot-copy/static/skills_route.txt (route 21, the robot code).
 #
-# In the simulator: 88 points in about 53.6 s. Route 21 is this route with one change. Here the robot
+# In the simulator: 88 points in about 55.0 s. Route 21 is this route with one change. Here the robot
 # reverses into the lane between the first Goal and the red wall on a slant, and its back left corner drives
 # into the Cups that stand against that wall. Route 21 turns further first and passes them.
 

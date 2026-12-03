@@ -1,7 +1,7 @@
 # Route 17. A route for the simulator only: it is not the robot code.
 # The steps are explained at the top of robot-copy/static/skills_route.txt (route 21, the robot code).
 #
-# In the simulator: 88 points in about 56.8 s. It makes the same drops as route 21 with more stops: two
+# In the simulator: 88 points in about 58.9 s. It makes the same drops as route 21 with more stops: two
 # approach points before the first Goal, a stop to turn after backing out of the Loader, and the lane to the
 # second tape-line stack driven as three moves with a turn before each.
 
