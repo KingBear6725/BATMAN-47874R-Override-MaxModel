@@ -21,9 +21,10 @@
 #
 # Three places are NOT on the grid, because the thing there is not:
 #   L   55.0  58.8    in front of the lower red Loader, on the Loader's centre line. The Loader is in the
-#                     middle of a tile, and the robot has to go in under the tube straight, so it turns
-#                     here: once to face in and, coming out, once to point its back at C. (Coming out it
-#                     aims an inch further back, 54.0, so the nose is clear of the tube when it turns.)
+#                     middle of a tile, and the robot has to go in under the tube straight, so it stops
+#                     and turns here to face in. Coming out it does not stop: it reverses straight until
+#                     its centre is 2 in short of 54.0 58.8, clear of the tube, and rolls on backwards to
+#                     C, turning as it goes.
 #   the two points where the claw is over a tape-line stack (the robot stops 7 in short of B and of C, on
 #   the diagonal it came in along), and the last stop in the Midfield (on the tile line x = 0). The robot
 #   does not turn at those.
@@ -31,14 +32,14 @@
 # What it no longer does: it never goes down the lane between the first Goal and the red wall, where route 20
 # hit the Cups. It goes from A to B to C, round the field side of that Goal.
 #
-# Where it rolls through a point without stopping (`within 5`), which rounds that corner: at C on the way from
-# a Goal to the Loader (five times), and at B on the way to the last Toggle. Everywhere else it stops, turns on
-# the spot and drives straight.
+# Where it rolls through a point without stopping (`within`), which rounds that corner: at C on the way from
+# a Goal to the Loader (five times), at L on the way out of the Loader (five times), and at B on the way to
+# the last Toggle. Everywhere else it stops, turns on the spot and drives straight.
 #
-# IN THE SIMULATOR, no errors: 80 points. THE RUN IS TOO LONG FOR THE CLOCK: the 60 seconds end before the
-# robot reaches the Midfield (route 21: 88 points in 54.9 s). With turns ending within 2 degrees it took
-# 58.8 s; they now end within 1 degree, which adds about 0.1 s to each of its 23 turns. Every drop is within
-# 0.08 in. A simulator move stops about
+# IN THE SIMULATOR, no errors: 88 points in 57.5 s (route 21: 54.9 s), every drop within 0.16 in, every turn
+# within 1 degree. 2.5 s are left. With every load 0.3 s late it still scores 88, in 59.0 s; with every load
+# 0.6 s late the clock runs out before the Midfield: 80 points. The robot does not touch the Loader on the
+# way out. A simulator move stops about
 # an inch short of its point, so the robot turns within about an inch of each intersection, not exactly on it.
 # Not run on the real robot.
 
@@ -126,8 +127,8 @@ wait 100
 rollers stop
 
 # --- match load 1, for the first Goal: forward along the tile line through C, straight to L, turn to face the
-#     Loader, in under the tube, wait for the load. Back out to L, turn the back to C, reverse to C, turn the
-#     back to the Goal, back onto it, let go. The lift and claw come down only once the robot is off the Goal
+#     Loader, in under the tube, wait for the load. Back out straight toward L and roll on backwards to C,
+#     turning on the way; at C turn the back to the Goal, back onto it, let go. The lift and claw come down only once the robot is off the Goal
 goto 47.1 47.1 80 within 5 for 2500
 lift 0 nowait
 claw 0 nowait
@@ -143,8 +144,7 @@ wall front log
 wall left log
 intake stop
 rollers hold 30
-goto 54.0 58.8 back for 2500
-turn 56.0 for 2000
+goto 54.0 58.8 back within 2 for 2500
 claw up
 lift 1268 nowait
 goto 47.1 47.1 back for 3000
@@ -176,8 +176,7 @@ wall front log
 wall left log
 intake stop
 rollers hold 30
-goto 54.0 58.8 back for 2500
-turn 56.0 for 2000
+goto 54.0 58.8 back within 2 for 2500
 claw up
 lift 1704 nowait
 goto 47.1 47.1 back for 3000
@@ -211,8 +210,7 @@ wall front log
 wall left log
 intake stop
 rollers hold 30
-goto 54.0 58.8 back for 2500
-turn 56.0 for 2000
+goto 54.0 58.8 back within 2 for 2500
 claw up
 goto 47.1 47.1 back for 3000
 turn 0.0 for 2000
@@ -241,8 +239,7 @@ wall front log
 wall left log
 intake stop
 rollers hold 30
-goto 54.0 58.8 back for 2500
-turn 56.0 for 2000
+goto 54.0 58.8 back within 2 for 2500
 claw up
 lift 399 nowait
 goto 47.1 47.1 back for 3000
@@ -274,8 +271,7 @@ wall front log
 wall left log
 intake stop
 rollers hold 30
-goto 54.0 58.8 back for 2500
-turn 56.0 for 2000
+goto 54.0 58.8 back within 2 for 2500
 claw up
 lift 833 nowait
 goto 47.1 47.1 back for 3000
@@ -291,10 +287,10 @@ lift 931
 wait 100
 rollers stop
 
-# --- the audience-side Toggle, so the yellow halves on the second Goal count: forward to C, turn, along the
+# --- the audience-side Toggle, so the yellow halves on the second Goal count: forward to C (2 in short), turn, along the
 #     diagonal through B (rolling through it) and along the next diagonal to D, turn to face the Toggle, drive
 #     in along the tile line (aimed about 2 in past contact) and spin the flippers one full turn
-goto 47.1 47.1 80 for 2500
+goto 47.1 47.1 80 within 2 for 2500
 lift 0 nowait
 turn -135.0 for 2000
 goto 23.55 23.55 within 5 for 3000

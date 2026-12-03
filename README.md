@@ -73,7 +73,7 @@ The Route page offers five:
 | Route | What it is |
 |---|---|
 | Route 21 (robot code) | The route the robot program is built from. 88 points in 54.9 s |
-| Route 22 (straight lines on the tile grid) | The same run driven in straight lines, turning only over tile intersections. A trial: it is too long for the clock and ends at 80 points |
+| Route 22 (straight lines on the tile grid) | The same run driven in straight lines, turning only over tile intersections. A trial. 88 points in 57.5 s |
 | Route 20 | An older route. Its back corner hits the Cups against the red wall |
 | Route 17 | An older, slower route |
 | Route 19 (wall checks on) | Route 17 with its distance-sensor checks switched on at each Loader visit |
